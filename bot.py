@@ -1,5 +1,6 @@
 import discord
 from discord import app_commands
+from discord.app_commands import Choice
 from dotenv import load_dotenv
 import os
 import random
@@ -37,13 +38,23 @@ async def flip(interaction: discord.Interaction):
         return
     result = random.choice(["Heads", "Tails"])
     await interaction.response.send_message(f"The coin landed on {result}")
+
+@tree.command(name = "roll", description = "Roll a dice", guild = my_guild)
+@app_commands.describe(dice = "Select a dice to roll.")
+@app_commands.choices(dice=[
+    Choice(name="D4", value = 4),
+    Choice(name="D6", value = 6),
+    Choice(name="D10", value = 10),
+    Choice(name="D12", value = 12),
+    Choice(name="D20", value = 20),
     
-@tree.command(name = "roll", description = "Roll a D6", guild = my_guild)
-async def roll(interaction: discord.Interaction):
+])
+async def roll(interaction: discord.Interaction, dice: Choice[int]):
     if interaction.user.id != int(user):
         return
-    result = random.randint(1,6)
-    await interaction.response.send_message(f"You have rolled a {result}")
+    
+    result = random.randint(1, dice.value)
+    await interaction.response.send_message(f"You have selected {dice.name} and have rolled {result}.")
 
 @tree.command(name ="pick", description = "Bot picks randomly from user choices", guild = my_guild)
 @app_commands.describe(choices = "Enter your choices with ',' in between e.g. choices: a, b, c")
@@ -60,6 +71,7 @@ async def pick(interaction: discord.Interaction, choices: str):
     
     if len(choices_clean) == 0:
         await interaction.response.send_message(f"You have not entered any choices.")
+        return
         
     top_pick = random.choice(choices_clean)
     await interaction.response.send_message(f"I have picked {top_pick}.")
