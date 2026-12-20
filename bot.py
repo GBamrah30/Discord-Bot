@@ -45,39 +45,24 @@ async def roll(interaction: discord.Interaction):
     result = random.randint(1,6)
     await interaction.response.send_message(f"You have rolled a {result}")
 
-@tree.command(name = "pick", description = "Give your choices and bot will pick randomly", guild = my_guild)
-async def pick(interaction: discord.Interaction):
+@tree.command(name ="pick", description = "Bot picks randomly from user choices", guild = my_guild)
+@app_commands.describe(choices = "Enter your choices with ',' in between e.g. choices: a, b, c")
+async def pick(interaction: discord.Interaction, choices: str):
     if interaction.user.id != int(user):
         return
-    await interaction.response.send_message("Enter up to **3 choices** one message at a time or type **quit** to end early: ")
-    choices = []
+    #The below version is flexible, make it clean and add in ways to to prevent errors
+    choices_raw = choices.split(",")
+    choices_clean = []
+    for c in choices_raw:
+        c = c.strip()
+        if c:
+            choices_clean.append(c)
     
-    def check(message: discord.Message):
-        return (message.author == interaction.user and message.channel == interaction.channel)
-    
-    for i in range(1,4):
-        try:
-            msg = await client.wait_for("message", check=check, timeout = 30.0)
-        except asyncio.TimeoutError:
-            await interaction.followup.send("Timed out waiting for a response. Command Cancelled")
-            return
+    if len(choices_clean) == 0:
+        await interaction.response.send_message(f"You have not entered any choices.")
         
-        user_txt = msg.content.strip()
-        
-        if user_txt.lower() == "quit":
-            break
-        
-        choices.append(user_txt)
-        
-        if i < 3:
-            await interaction.followup.send(f"Added **{user_txt}**. Enter **Choice {i +1}** or type **quit**: ")
-            
-    if not choices:
-        await interaction.followup.send("You did not enter any choices")
-        return
-    
-    top_pick = random.choice(choices)
-    await interaction.followup.send(f"From **{', '.join(choices)}**, I pick **{top_pick}**")
+    top_pick = random.choice(choices_clean)
+    await interaction.response.send_message(f"I have picked {top_pick}.")
 
 # Run bot
 @client.event
