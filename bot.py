@@ -1,16 +1,9 @@
+from config import *
 import discord
 from discord import app_commands
 from discord.app_commands import Choice
-from dotenv import load_dotenv
-import os
 import random
 import asyncio
-
-# Information to log in
-load_dotenv()
-login = os.getenv("token")
-user = os.getenv("user_id")
-guild = os.getenv("guild")
 
 # Set intents for what the bot can hear
 intents = discord.Intents.default()
@@ -75,6 +68,9 @@ async def pick(interaction: discord.Interaction, choices: str):
         
     top_pick = random.choice(choices_clean)
     await interaction.response.send_message(f"I have picked {top_pick}.")
+
+#Next we'll create a note and notes command that saves any notes to a list and to sqlite. sqlite will be a file on my laptop
+
 
 # Run bot
 @client.event
