@@ -3,7 +3,7 @@ import discord
 from discord import app_commands
 from discord.app_commands import Choice
 import random
-import asyncio
+import to_do_list
 
 # Set intents for what the bot can hear
 intents = discord.Intents.default()
@@ -23,7 +23,6 @@ async def on_message(message):
         await message.channel.send("Hello!")
         
 # We will be creating simple commands such as /flip and /roll and /pick
-# First lets create a function for /flip - will need to look up app_commands and CommandsTree
 
 @tree.command(name = "flip", description = "Flip a coin", guild = my_guild)
 async def flip(interaction: discord.Interaction):
@@ -69,7 +68,80 @@ async def pick(interaction: discord.Interaction, choices: str):
     top_pick = random.choice(choices_clean)
     await interaction.response.send_message(f"I have picked {top_pick}.")
 
-#Next we'll create a note and notes command that saves any notes to a list and to sqlite. sqlite will be a file on my laptop
+#Create a to do list
+todo = app_commands.Group(name="todo", description="Manage your to-do list")
+
+
+@todo.command(name="add", description="Add a task to your list")
+@app_commands.describe(task="What do you need to do?")
+async def todo_add(interaction: discord.Interaction, task: str):
+    if interaction.user.id != int(user):
+        return
+
+    task = task.strip()
+    if not task:
+        await interaction.response.send_message("You can't add an empty task.")
+        return
+
+    new_id = to_do_list.add_task(task)             # THINK: save it, get its ID back
+    await interaction.response.send_message(f"Added #{new_id}: {task}")
+
+
+@todo.command(name="list", description="View your to-do list")
+async def todo_list(interaction: discord.Interaction):
+    if interaction.user.id != int(user):
+        return
+
+    rows = to_do_list.view_tasks()
+    if not rows:
+        await interaction.response.send_message("Your to-do list is empty.")
+        return
+
+    lines = []
+    total = 0
+    for task_id, task, status in rows:
+        line = f"#{task_id} [{status}] {task}"
+        if total + len(line) > 1900:
+            lines.append("...list too long to show in full.")
+            break
+        lines.append(line)
+        total += len(line) + 1
+
+    await interaction.response.send_message("\n".join(lines))
+
+
+@todo.command(name="done", description="Mark a task as done")
+@app_commands.describe(task_id="The task's number from /todo list")
+async def todo_done(interaction: discord.Interaction, task_id: int):
+    if interaction.user.id != int(user):
+        return
+
+    result = to_do_list.complete_task(task_id)
+
+    if result == "missing":
+        await interaction.response.send_message(f"There's no task #{task_id}.")
+        return
+    if result == "already_done":
+        await interaction.response.send_message(f"Task #{task_id} is already done.")
+        return
+
+    await interaction.response.send_message(f"Marked #{task_id} as done.")
+
+
+@todo.command(name="remove", description="Delete a task from your list")
+@app_commands.describe(task_id="The task's number from /todo list")
+async def todo_remove(interaction: discord.Interaction, task_id: int):
+    if interaction.user.id != int(user):
+        return
+
+    if not to_do_list.remove_task(task_id):        # False = nothing deleted = ID didn't exist
+        await interaction.response.send_message(f"There's no task #{task_id}.")
+        return
+
+    await interaction.response.send_message(f"Removed task #{task_id}.")
+
+
+tree.add_command(todo, guild=my_guild)
 
 
 # Run bot
@@ -77,5 +149,6 @@ async def pick(interaction: discord.Interaction, choices: str):
 async def on_ready():
     await tree.sync(guild = my_guild)
     print(f"Bot is now online as {client.user}")
-    
+
+to_do_list.create_table()
 client.run(login)
